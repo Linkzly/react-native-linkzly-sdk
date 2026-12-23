@@ -3,14 +3,14 @@
 
 This repository is the published Linkzly SDK for React Native. If you are an AI coding agent adding it to someone's app, read this before you write code.
 
-**SDK version:** 1.0.17
+**SDK version:** 1.0.21
 
 ## Install
 
 Use this exactly as it is written. The README's Installation section has the full steps and the other install forms. On iOS the app also needs the `LinkzlySDK` pod pinned to its Git source and tag in `ios/Podfile`, or `pod install` fails; the exact lines are in the README's Installation section.
 
 ```bash
-npm install github:Linkzly/react-native-linkzly-sdk#1.0.17
+npm install github:Linkzly/react-native-linkzly-sdk#1.0.21
 ```
 
 ## Rules
