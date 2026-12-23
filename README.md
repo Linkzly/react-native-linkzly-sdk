@@ -975,9 +975,40 @@ The SDK does not wait for the answer. It reads the IDFA at the moment it sends a
 ## SKAdNetwork Support (iOS 14+)
 
 ```typescript
-// Update conversion value (0-63)
-await LinkzlySDK.updateConversionValue(42);
+import { Platform } from 'react-native';
+
+if (Platform.OS === 'ios') {
+  // Update conversion value (0-63)
+  await LinkzlySDK.updateConversionValue(42);
+
+  // iOS 16.1 and later: add a coarse value, and optionally lock the postback window
+  await LinkzlySDK.updateConversionValue(42, 'high');
+  await LinkzlySDK.updateConversionValue(42, 'medium', true);
+}
 ```
+
+`coarseValue` takes `'low'`, `'medium'` or `'high'`; any other word is ignored and only the fine value is sent, as it is on an iOS earlier than 16.1. `lockWindow` needs a valid `coarseValue`; without one it is ignored. The call resolves to `false` on Android.
+
+Conversion values can also come from a conversion value schema you save for the app on the console's **SKAN** page. The iOS SDK under the wrapper reads it and sets the values itself, so your code needs no call. Use your own `updateConversionValue` calls or a schema for an app, not both.
+
+### Receiving Apple's postbacks in Linkzly
+
+Apple sends the developer of an advertised app a copy of each winning postback. Linkzly receives and reports them once the app tells Apple where to send the copy. No SDK call is involved:
+
+1. In the Linkzly console, open **MMP & Attribution**, then **SKAN**, choose the app and save its App Store ID. Linkzly finds the app a postback belongs to by this ID.
+2. Add the address the SKAN page shows to `ios/YourApp/Info.plist`, as the string value of both keys:
+
+   ```xml
+   <key>NSAdvertisingAttributionReportEndpoint</key>
+   <string>https://example.com</string>
+   <key>AttributionCopyEndpoint</key>
+   <string>https://example.com</string>
+   ```
+
+   In an Expo app, put the same two keys under `ios.infoPlist` in the app config instead. Use the address from the SKAN page, not the example, and add no path to it: Apple posts to a fixed path on that domain. `NSAdvertisingAttributionReportEndpoint` is for SKAdNetwork and `AttributionCopyEndpoint` is for AdAttributionKit (iOS 17.4 and later). The page shows the address once Linkzly has one for you.
+3. Release the app. A build without the two keys sends Linkzly nothing, and Apple sends each postback a day or more after its conversion window closes.
+
+Do not add `SKAdNetworkItems` for this. That key is for apps that show other companies' ads; an advertised app does not need it to receive postbacks. The full steps are in [Integrations setup](https://docs.linkzly.com/docs/sdk-integrations-setup#skadnetwork-and-app-tracking-transparency).
 
 ## Environments
 
@@ -1133,7 +1164,7 @@ When running in `Environment.DEVELOPMENT`, you should see:
 | `requestTrackingPermission()` | `Promise<string>` | Request ATT permission (iOS 14.5+); resolves `'unsupported'` on Android; rejects with `UNSUPPORTED_IOS` before iOS 14.5 |
 | `getIDFA()` | `Promise<string \| null>` | Get current IDFA value |
 | `getATTStatus()` | `Promise<string \| null>` | Get ATT authorization status |
-| `updateConversionValue(value)` | `Promise<boolean>` | Update SKAdNetwork conversion value (0-63); resolves `false` on Android |
+| `updateConversionValue(value, coarseValue?, lockWindow?)` | `Promise<boolean>` | Update SKAdNetwork conversion value (0-63). Optional `coarseValue` (`'low'`, `'medium'` or `'high'`, iOS 16.1 and later) and `lockWindow` (needs a valid `coarseValue`); resolves `false` on Android |
 
 ### Affiliate Attribution
 
