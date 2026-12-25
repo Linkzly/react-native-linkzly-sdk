@@ -61,31 +61,31 @@ Your SDK key (`slk_` prefix) authenticates your app with Linkzly's servers. You 
 
 ### Install from GitHub
 
-**SDK version:** 1.0.21
+**SDK version:** 1.0.22
 
 The package is installed from GitHub. It is not published to the npm registry, so `npm install @linkzly/react-native-sdk` will not find it.
 
 ```bash
 # npm
-npm install github:Linkzly/react-native-linkzly-sdk#1.0.21
+npm install github:Linkzly/react-native-linkzly-sdk#1.0.22
 
 # Yarn 1 (classic)
-yarn add Linkzly/react-native-linkzly-sdk#1.0.21
+yarn add Linkzly/react-native-linkzly-sdk#1.0.22
 
 # Yarn 2 or later (works from tag 1.0.19)
-yarn add @linkzly/react-native-sdk@github:Linkzly/react-native-linkzly-sdk#1.0.21
+yarn add @linkzly/react-native-sdk@github:Linkzly/react-native-linkzly-sdk#1.0.22
 ```
 
 On Yarn 2 or later, if the install stops with a message about `approvedGitRepositories`, add `https://github.com/Linkzly/*` to that list in your `.yarnrc.yml`.
 
-The package is installed under the name `@linkzly/react-native-sdk`, which is what you import. The tag `1.0.21` is what you pin; the `version` field inside the installed `package.json` reports a different number (`1.4.10` at this tag), which is expected.
+The package is installed under the name `@linkzly/react-native-sdk`, which is what you import. The tag `1.0.22` is what you pin; the `version` field inside the installed `package.json` reports a different number (`1.4.11` at this tag), which is expected.
 
 ### iOS Setup
 
 1. Add LinkzlySDK to your `Podfile` (before `use_native_modules!`):
 
 ```ruby
-pod 'LinkzlySDK', :git => 'https://github.com/Linkzly/linkzly-ios-sdk.git', :tag => '1.0.9'
+pod 'LinkzlySDK', :git => 'https://github.com/Linkzly/linkzly-ios-sdk.git', :tag => '1.0.10'
 ```
 
 LinkzlySDK is not on CocoaPods Trunk, so the `:git` and `:tag` form is required; without it `pod install` cannot find the spec.
@@ -98,7 +98,7 @@ cd ios && pod install && cd ..
 
 ### Android Setup
 
-The package's own `android/build.gradle` already declares the JitPack repository and depends on the native Android SDK (`com.github.Linkzly:linkzly-android-sdk:1.0.11`), so a default React Native project needs no change to its Gradle files.
+The package's own `android/build.gradle` already declares the JitPack repository and depends on the native Android SDK (`com.github.Linkzly:linkzly-android-sdk:1.0.12`), so a default React Native project needs no change to its Gradle files.
 
 If your project sets `RepositoriesMode.FAIL_ON_PROJECT_REPOS` in `android/settings.gradle`, the build stops at the `repositories` block in this package's `android/build.gradle`, and adding JitPack to the settings file does not change that. Set `RepositoriesMode.PREFER_SETTINGS` instead, so that Gradle ignores that block, and list JitPack in the settings file. This was checked in a small Gradle project, not in a full React Native build:
 
@@ -970,7 +970,33 @@ Replace the example text with your own. The permission prompt shows it to the pe
 - **The app has to be active.** iOS shows the prompt only while the app is active. Called earlier, while the app is still starting, no prompt appears and the promise resolves at once with the current status, which is `'notDetermined'` on a new install. Call it from a screen the person has reached.
 - **iOS 14.5 or later.** On an earlier iOS version the promise rejects with the code `UNSUPPORTED_IOS`.
 
-The SDK does not wait for the answer. It reads the IDFA at the moment it sends an event, and `configure` sends the install event on the first launch. So the install event has no IDFA unless the person had already allowed tracking when `configure` ran, and the SDK does not send it again once they do. Events sent after the person allows tracking carry the IDFA.
+The SDK reads the IDFA at the moment it creates an event, so events created after the person allows tracking carry it. The install event of a first launch is created when `configure` runs, normally before the person has answered. It is then sent without the IDFA, and the SDK does not send it again once they allow tracking. For the install to carry the IDFA, let it wait for the answer.
+
+**Waiting for the tracking prompt (1.0.22 and later):**
+
+Pass `trackingPermissionWaitSeconds` to `configure` to hold the install event of a first launch until the person answers the prompt, or until that many seconds have passed. It is iOS only, Android ignores it, and there is no wait unless you set it. It needs iOS `LinkzlySDK` 1.0.10 or later in your `ios/Podfile`.
+
+```typescript
+import { Platform } from 'react-native';
+import LinkzlySDK, { Environment } from '@linkzly/react-native-sdk';
+
+// At startup
+await LinkzlySDK.configure('slk_your_key_from_console', Environment.PRODUCTION, {
+  trackingPermissionWaitSeconds: 60,
+});
+
+// Later, from a screen the person has reached
+if (Platform.OS === 'ios') {
+  await LinkzlySDK.requestTrackingPermission();
+}
+```
+
+- **You still show the prompt.** The option does not show it. Call `requestTrackingPermission` while the app is active. `configure` itself does not wait for the answer.
+- **What is held.** Only the install event the SDK sends itself on a first launch, and only while the prompt is not answered. Opens, purchases and custom events are sent as usual.
+- **When it is sent.** Once, as soon as the person answers, or the app becomes active with the prompt answered, or the time runs out. It carries the IDFA if the person allowed tracking, and its time is still that of the first launch.
+- **The deferred deep link waits too.** It arrives with the server's answer to the install, so your deep link listener is called later, by as long as the install waits. If your app opens a screen from it on the first launch, use a short wait, or none.
+- **If analytics consent is denied during the wait** with `setConsent`, the install is deleted from the device and not sent.
+- **How long.** Up to 300 seconds; a higher number counts as 300, and 0 means no wait. Only the first `configure` counts.
 
 ## SKAdNetwork Support (iOS 14+)
 

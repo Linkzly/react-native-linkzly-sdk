@@ -17,6 +17,12 @@ RCT_EXPORT_MODULE()
   return @[ @"LinkzlyDeepLinkReceived", @"LinkzlyUniversalLinkReceived" ];
 }
 
+// No promise: JavaScript queues this just ahead of `configure`, and this module's
+// calls run one at a time in the order they were made.
+RCT_EXPORT_METHOD(waitForTrackingPermission : (double)timeoutSeconds) {
+  [LinkzlyReactNativeSwift waitForTrackingPermissionWithTimeoutSeconds:timeoutSeconds];
+}
+
 RCT_EXPORT_METHOD(configure : (NSString *)sdkKey environment : (NSInteger)
                       environment resolver : (RCTPromiseResolveBlock)
                           resolve rejecter : (RCTPromiseRejectBlock)reject) {

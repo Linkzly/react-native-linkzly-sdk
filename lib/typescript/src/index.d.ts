@@ -120,6 +120,15 @@ declare class LinkzlySDK {
     configure(sdkKey: string, environment?: Environment, options?: {
         autoHandleDeepLinks?: boolean;
         autoTrackAppOpens?: boolean;
+        /**
+         * iOS only; Android ignores it. On a first launch where the person has not yet
+         * answered the tracking prompt, the install event is held until they answer or
+         * this many seconds pass, so it can carry the advertising ID. The deferred deep
+         * link arrives with the answer to the install, so it waits as long. Your app
+         * still has to show the prompt, with `requestTrackingPermission`. Left out or
+         * 0 means no wait; values above 300 count as 300.
+         */
+        trackingPermissionWaitSeconds?: number;
     }): Promise<void>;
     /**
      * Handle a universal link (iOS) or app link (Android)

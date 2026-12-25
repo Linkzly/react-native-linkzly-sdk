@@ -118,6 +118,13 @@ public class LinkzlyReactNativeSwift: NSObject {
         emitOrQueueEvent(name: "LinkzlyUniversalLinkReceived", body: eventData)
     }
 
+    /// Makes the first install wait for the answer to the tracking prompt.
+    /// Has an effect only when it is called before `configure`.
+    @objc(waitForTrackingPermissionWithTimeoutSeconds:)
+    public static func waitForTrackingPermission(timeoutSeconds: Double) {
+        LinkzlySDK.waitForTrackingPermission(timeoutSeconds: timeoutSeconds)
+    }
+
     @objc(configureWithSdkKey:environment:resolver:rejecter:)
     public static func configure(
         sdkKey: String,

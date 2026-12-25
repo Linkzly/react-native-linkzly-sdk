@@ -266,8 +266,28 @@ class LinkzlySDK {
   async configure(
     sdkKey: string,
     environment: Environment = Environment.PRODUCTION,
-    options?: { autoHandleDeepLinks?: boolean; autoTrackAppOpens?: boolean }
+    options?: {
+      autoHandleDeepLinks?: boolean;
+      autoTrackAppOpens?: boolean;
+      /**
+       * iOS only; Android ignores it. On a first launch where the person has not yet
+       * answered the tracking prompt, the install event is held until they answer or
+       * this many seconds pass, so it can carry the advertising ID. The deferred deep
+       * link arrives with the answer to the install, so it waits as long. Your app
+       * still has to show the prompt, with `requestTrackingPermission`. Left out or
+       * 0 means no wait; values above 300 count as 300.
+       */
+      trackingPermissionWaitSeconds?: number;
+    }
   ): Promise<void> {
+    const wait = options?.trackingPermissionWaitSeconds;
+    // The bridge takes finite numbers only, so `Number.isFinite` comes first.
+    if (Platform.OS === 'ios' && Number.isFinite(wait) && (wait as number) > 0) {
+      // Not awaited: both calls have to be queued now, in this order, so that a call
+      // made right after `configure()` cannot reach the native SDK before it does.
+      // `?.` lets a native build that is older than this method still configure.
+      LinkzlyReactNative.waitForTrackingPermission?.(wait);
+    }
     await LinkzlyReactNative.configure(sdkKey, environment);
     this.isConfigured = true;
 
